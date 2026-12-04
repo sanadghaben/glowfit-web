@@ -1,0 +1,30 @@
+/* تبويبات نوع الحساب + درج منشورات المختص (إدارة المستخدمين) */
+.um-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.um-tab{min-height:40px;padding:0 18px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;color:#475569;font:700 13px 'Tajawal',sans-serif;cursor:pointer}
+.um-tab.on{border-color:transparent;background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff}
+.um-badge{display:inline-block;margin-top:4px;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;width:fit-content}
+.xd-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:300;display:none}
+.xd-back.on{display:block}
+.xd{position:fixed;top:0;bottom:0;left:0;width:min(520px,100vw);background:#fff;z-index:301;transform:translateX(-105%);transition:transform .25s;display:flex;flex-direction:column;font-family:'Tajawal',sans-serif;box-shadow:0 0 40px rgba(0,0,0,.15)}
+.xd.on{transform:none}
+.xd-head{padding:20px 22px;border-bottom:1px solid #f1f5f9;display:flex;gap:12px;align-items:center}
+.xd-head h3{font-size:18px;font-weight:800}
+.xd-x{margin-inline-start:auto;border:0;background:#f1f5f9;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}
+.xd-body{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.xd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.xd-stat{background:#f8fafc;border-radius:12px;padding:10px;text-align:center}
+.xd-stat b{display:block;font-size:18px}.xd-stat span{font-size:11px;color:#64748b}
+.xd-post{border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.xd-post .t{font-weight:700;font-size:14px}
+.xd-post .m{font-size:12px;color:#64748b}
+.xd-post .b{font-size:13px;color:#334155;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.xd-row{display:flex;gap:6px;flex-wrap:wrap}
+.xd-btn{min-height:32px;padding:0 12px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font:700 12px 'Tajawal',sans-serif;cursor:pointer}
+.xd-btn.red{border-color:#e11d48;color:#be123c}.xd-btn.green{border-color:#059669;color:#047857}
+.xd-btn.big{min-height:44px;padding:0 18px;font-size:14px}
+.xd-btn:disabled{opacity:.5;cursor:default}
+.xd-pill{font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px}
+.xd-empty{padding:30px;text-align:center;color:#94a3b8;font-size:14px}
+.xd-confirm{border:1px solid #e11d48;background:#fef2f2;border-radius:14px;padding:12px 14px;display:none;flex-direction:column;gap:8px;font-size:13px;color:#9f1239}
+.xd-confirm.on{display:flex}
+.xd-confirm textarea{border:1px solid #fecdd3;border-radius:10px;padding:8px 10px;font:14px 'Tajawal',sans-serif}

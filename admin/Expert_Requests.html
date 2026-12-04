@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlowFit Admin - طلبات التوثيق</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/community.css">
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="logo">GlowFit Admin</div>
+    <nav class="nav-menu">
+        <a href="Main_Overview.html" class="nav-item">📊 لوحة الملخص</a>
+        <a href="User_Management.html" class="nav-item">👥 إدارة المستخدمين</a>
+        <a href="Product_Management.html" class="nav-item">🧴 المنتجات والمخزون</a>
+        <a href="Orders.html" class="nav-item">🛒 الطلبات</a>
+        <a href="Notifications.html" class="nav-item">🔔 الإشعارات</a>
+        <a href="AI_Insights.html" class="nav-item">📈 تقارير التحليل</a>
+        <a href="Support.html" class="nav-item">💬 المحادثات والدعم</a>
+        <a href="Contact_Messages.html" class="nav-item">✉️ رسائل التواصل</a>
+        <a href="Settings.html" class="nav-item">⚙️ الإعدادات</a>
+    </nav>
+    <div style="margin-top:auto; padding-top:20px; border-top:1px solid rgba(255,255,255,0.1)">
+        <a href="#" class="nav-item" style="color:#ef4444" onclick="event.preventDefault(); window.GlowFitAPI && window.GlowFitAPI.signOut();">🚪 تسجيل الخروج</a>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('active')">☰</div>
+    <div class="page-header">
+        <div>
+            <h1>🌸 طلبات التوثيق</h1>
+            <p>المختصين اللي بدهم شارة موثّقة بالمجتمع. الوثائق بتنحذف من المخزن أول ما تاخذ القرار.</p>
+        </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="pending">بانتظار القرار <span class="n" id="n-pending"></span></button>
+        <button class="tab" data-tab="avatars">صور جديدة <span class="n" id="n-avatars"></span></button>
+        <button class="tab" data-tab="approved">موافق عليها</button>
+        <button class="tab" data-tab="rejected">مرفوضة</button>
+    </div>
+
+    <div class="split">
+        <div class="panel"><div class="list" id="list"><div class="empty">جاري التحميل...</div></div></div>
+        <div class="panel" id="detail"><div class="empty">اختار طلب من القائمة</div></div>
+    </div>
+</div>
+
+<script src="./js/api.js"></script>
+<script src="./js/community.js"></script>
+<script>
+const S = { tab: 'pending', items: [], sel: null, busy: false };
+const $ = id => document.getElementById(id);
+const E = CM.esc;
+
+function avatar(url, name, lg) {
+    return `<div class="av${lg ? ' lg' : ''}">${url ? `<img src="${E(url)}" alt="" onerror="this.remove()">` : E(CM.initial(name))}</div>`;
+}
+function statusPill(a) {
+    if (a.status === 'pending') return '<span class="pill p-pending">بانتظار</span>';
+    if (a.status === 'approved') return '<span class="pill p-ok">موثّق</span>';
+    return '<span class="pill p-bad">مرفوض</span>';
+}
+
+async function load() {
+    $('list').innerHTML = '<div class="empty">جاري التحميل...</div>';
+    $('detail').innerHTML = '<div class="empty">اختار من القائمة</div>';
+    S.sel = null;
+    try {
+        S.items = S.tab === 'avatars' ? await CM.getPendingAvatars() : await CM.getApplications(S.tab);
+    } catch (e) {
+        S.items = [];
+        $('list').innerHTML = `<div class="empty">${E(CM.errText(e))}</div>`;
+        return;
+    }
+    renderList();
+    if (S.items.length) select(0);
+}
+
+function renderList() {
+    if (!S.items.length) {
+        const msg = { pending: 'ما في طلبات جديدة 🎉', avatars: 'ما في صور بانتظار الموافقة', approved: 'لسا ما في مختصين موثّقين', rejected: 'ما في طلبات مرفوضة' }[S.tab];
+        $('list').innerHTML = `<div class="empty">${msg}</div>`;
+        return;
+    }
+    const hint = S.tab === 'pending' ? '<div class="hint">الأقدم أولاً. الهدف: قرار خلال 5 أيام عمل.</div>' : '';
+    $('list').innerHTML = hint + S.items.map((a, i) => {
+        if (S.tab === 'avatars') {
+            return `<button class="item" data-i="${i}">${avatar(a.pending_avatar_url, a.full_name)}
+                <div class="col"><span class="t">${E(a.full_name || a.email)}</span><span class="s">${E(CM.type(a.expert_type).label)}</span></div>
+                <span class="pill p-pending">صورة جديدة</span></button>`;
+        }
+        return `<button class="item" data-i="${i}">${avatar(a.photo_url || a.profiles?.avatar_url, a.full_name)}
+            <div class="col"><span class="t">${E(a.full_name)}</span><span class="s">${E(CM.type(a.specialty).label)} · ${E(CM.timeAgo(a.created_at))}</span></div>
+            ${statusPill(a)}</button>`;
+    }).join('');
+    $('list').querySelectorAll('.item').forEach(b => b.onclick = () => select(+b.dataset.i));
+}
+
+function select(i) {
+    S.sel = S.items[i];
+    $('list').querySelectorAll('.item').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    S.tab === 'avatars' ? renderAvatar(S.sel) : renderApp(S.sel);
+}
+
+function box(k, v) { return `<div class="box"><div class="k">${k}</div><div class="v">${E(v || '—')}</div></div>`; }
+
+function renderApp(a) {
+    const t = CM.type(a.specialty);
+    const pending = a.status === 'pending';
+    const docsGone = !!a.docs_deleted_at;
+    const docBtn = (path, label) => path && !docsGone
+        ? `<button class="doc-btn" data-doc="${E(path)}">📄 ${label}</button>`
+        : `<button class="doc-btn" disabled>${label}: ${docsGone ? 'انحذفت بعد القرار' : 'ما انرفعت'}</button>`;
+    $('detail').innerHTML = `<div class="detail">
+        <div class="row">${avatar(a.photo_url || a.profiles?.avatar_url, a.full_name, true)}
+            <div><h2>${E(a.full_name)}</h2><div class="muted">${E(a.profiles?.email || '')} · قدّم ${E(CM.timeAgo(a.created_at))}</div></div>
+            <span style="margin-inline-start:auto">${statusPill(a)}</span></div>
+        <div class="grid3">
+            <div class="box"><div class="k">التخصص</div><div class="v"><span class="pill" style="background:${t.bg};color:${t.fg}">${E(t.label)}</span></div></div>
+            ${box('البلد', a.country)}
+            ${box('سنين الخبرة', a.years_experience != null ? String(a.years_experience) : '')}
+        </div>
+        <div class="box"><div class="k">الشارة اللي رح تطلع بالتطبيق</div><div class="v" style="color:${t.fg};font-weight:700">${E(t.badge)}</div></div>
+        ${box('مجال الاهتمام', a.focus)}
+        ${box('نبذة', a.bio)}
+        <div><div class="muted" style="margin-bottom:8px">الوثائق (رابط مؤقت 10 دقايق، بتنفتح بصفحة جديدة)</div>
+            <div class="docs">${docBtn(a.certificate_path, 'الشهادة')}${docBtn(a.license_path, 'رخصة مزاولة المهنة')}</div></div>
+        ${pending ? `
+        <label class="field">سبب الرفض (بيوصل للمختص)
+            <textarea id="reason" rows="3" maxlength="500" placeholder="مثلاً: الشهادة مش واضحة، ارفعها مرة ثانية بجودة أعلى."></textarea></label>
+        ${a.specialty === 'other' ? '<div class="muted" style="color:#be123c">التخصص "غير ذلك" ما إله شارة، فما بنقدر نوثّقه. ارفضه مع توضيح السبب.</div>' : ''}
+        <div class="actions">
+            <button class="btn ok" id="approve" ${a.specialty === 'other' ? 'disabled' : ''}>✓ موافقة وتوثيق</button>
+            <button class="btn danger-o" id="reject">✕ رفض مع السبب</button>
+            <span class="status" id="st"></span>
+        </div>` : `
+        ${a.status === 'rejected' ? box('سبب الرفض', a.reject_reason) : ''}
+        <div class="muted">انحسم ${E(CM.timeAgo(a.reviewed_at))}.</div>`}
+    </div>`;
+
+    $('detail').querySelectorAll('[data-doc]').forEach(b => b.onclick = async () => {
+        const w = window.open('', '_blank');
+        try { w.location = await CM.signedDocUrl(b.dataset.doc); }
+        catch (e) { w && w.close(); alertMsg('ما قدرنا نفتح الوثيقة. يمكن انحذفت.'); }
+    });
+    if (pending) {
+        $('approve').onclick = () => decide(a, true);
+        $('reject').onclick = () => decide(a, false);
+    }
+}
+
+function alertMsg(m, ok) { const st = $('st'); if (st) { st.textContent = m; st.style.color = ok ? '#047857' : '#be123c'; } }
+
+async function decide(a, approve) {
+    if (S.busy) return;
+    const reason = ($('reason')?.value || '').trim();
+    if (!approve && !reason) { alertMsg('اكتب سبب الرفض أول، لأنه بيوصل للمختص.'); $('reason').focus(); return; }
+    S.busy = true;
+    $('detail').querySelectorAll('.btn').forEach(b => b.disabled = true);
+    alertMsg('جاري الحفظ...', true);
+    try {
+        await CM.decideApplication(a.id, approve, approve ? null : reason);
+        await CM.deleteDocs(a).catch(() => {});
+        alertMsg(approve ? 'تم التوثيق ✓ وانبعت إشعار للمختص.' : 'تم الرفض وانبعت السبب للمختص.', true);
+        setTimeout(() => { load(); CM.decorateNav(); }, 900);
+    } catch (e) {
+        alertMsg(CM.errText(e));
+        $('detail').querySelectorAll('.btn').forEach(b => b.disabled = false);
+    } finally { S.busy = false; }
+}
+
+function renderAvatar(p) {
+    const t = CM.type(p.expert_type);
+    $('detail').innerHTML = `<div class="detail">
+        <h2>${E(p.full_name || p.email)}</h2>
+        <div class="muted">${E(t.label)} · المختص غيّر صورته، والصورة ما بتظهر بالمجتمع إلا بعد موافقتك.</div>
+        <div class="grid2">
+            <div class="box" style="text-align:center"><div class="k">الصورة الحالية</div><div class="v" style="display:flex;justify-content:center;margin-top:10px">${avatar(p.avatar_url, p.full_name, true)}</div></div>
+            <div class="box" style="text-align:center"><div class="k">الصورة الجديدة</div><div class="v" style="margin-top:10px"><img src="${E(p.pending_avatar_url)}" alt="" style="width:160px;height:160px;border-radius:50%;object-fit:cover;border:3px solid #f3e8ff"></div></div>
+        </div>
+        <div class="actions">
+            <button class="btn ok" id="ok">✓ اعتماد الصورة</button>
+            <button class="btn danger-o" id="no">✕ رفض</button>
+            <span class="status" id="st"></span>
+        </div></div>`;
+    const go = async approve => {
+        $('detail').querySelectorAll('.btn').forEach(b => b.disabled = true);
+        try {
+            await CM.decideAvatar(p.id, approve);
+            alertMsg(approve ? 'انعتمدت الصورة ✓' : 'انرفضت الصورة وبقيت القديمة.', true);
+            setTimeout(() => { load(); CM.decorateNav(); }, 800);
+        } catch (e) { alertMsg(CM.errText(e)); $('detail').querySelectorAll('.btn').forEach(b => b.disabled = false); }
+    };
+    $('ok').onclick = () => go(true);
+    $('no').onclick = () => go(false);
+}
+
+document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x === t));
+    S.tab = t.dataset.tab;
+    load();
+});
+document.addEventListener('cm-counts', e => {
+    $('n-pending').textContent = e.detail.pendingApps ? `(${e.detail.pendingApps})` : '';
+    $('n-avatars').textContent = e.detail.pendingAvatars ? `(${e.detail.pendingAvatars})` : '';
+});
+load();
+</script>
+</body>
+</html>
