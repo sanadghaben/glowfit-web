@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlowFit Admin - بلاغات المجتمع</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/community.css">
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="logo">GlowFit Admin</div>
+    <nav class="nav-menu">
+        <a href="Main_Overview.html" class="nav-item">📊 لوحة الملخص</a>
+        <a href="User_Management.html" class="nav-item">👥 إدارة المستخدمين</a>
+        <a href="Product_Management.html" class="nav-item">🧴 المنتجات والمخزون</a>
+        <a href="Orders.html" class="nav-item">🛒 الطلبات</a>
+        <a href="Notifications.html" class="nav-item">🔔 الإشعارات</a>
+        <a href="AI_Insights.html" class="nav-item">📈 تقارير التحليل</a>
+        <a href="Support.html" class="nav-item">💬 المحادثات والدعم</a>
+        <a href="Contact_Messages.html" class="nav-item">✉️ رسائل التواصل</a>
+        <a href="Settings.html" class="nav-item">⚙️ الإعدادات</a>
+    </nav>
+    <div style="margin-top:auto; padding-top:20px; border-top:1px solid rgba(255,255,255,0.1)">
+        <a href="#" class="nav-item" style="color:#ef4444" onclick="event.preventDefault(); window.GlowFitAPI && window.GlowFitAPI.signOut();">🚪 تسجيل الخروج</a>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('active')">☰</div>
+    <div class="page-header">
+        <div>
+            <h1>🚩 بلاغات المجتمع</h1>
+            <p>3 بلاغات على منشور بتخفيه لحاله لحد ما تقرر. 3 تحذيرات بتوقف توثيق المختص. البيع أو الترويج = إيقاف من أول مرة.</p>
+        </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="open">مفتوحة <span class="n" id="n-open"></span></button>
+        <button class="tab" data-tab="closed">اتراجعت</button>
+    </div>
+
+    <div class="split">
+        <div class="panel"><div class="list" id="list"><div class="empty">جاري التحميل...</div></div></div>
+        <div class="panel" id="detail"><div class="empty">اختار بلاغ من القائمة</div></div>
+    </div>
+</div>
+
+<script src="./js/api.js"></script>
+<script src="./js/community.js"></script>
+<script>
+const S = { tab: 'open', groups: [], busy: false };
+const $ = id => document.getElementById(id);
+const E = CM.esc;
+const STATUS = { dismissed: ['p-muted', 'انرفض البلاغ'], removed: ['p-bad', 'انحذف + تحذير'], suspended: ['p-bad', 'انوقف التوثيق'], open: ['p-pending', 'مفتوح'] };
+const POST_STATUS = { live: 'ظاهر', hidden: 'مخفي', auto_hidden: 'مخفي تلقائياً (3 بلاغات)', deleted: 'محذوف' };
+
+function group(postReports, accountReports) {
+    const map = new Map();
+    for (const r of postReports) {
+        const p = r.community_posts; if (!p) continue;
+        const g = map.get('p' + p.id) || { kind: 'post', key: 'p' + p.id, post: p, author: p.profiles || {}, authorId: p.author_id, reports: [] };
+        g.reports.push(r); map.set(g.key, g);
+    }
+    for (const r of accountReports) {
+        const x = r.expert; if (!x) continue;
+        const g = map.get('a' + x.id) || { kind: 'account', key: 'a' + x.id, author: x, authorId: x.id, reports: [] };
+        g.reports.push(r); map.set(g.key, g);
+    }
+    const arr = [...map.values()];
+    arr.forEach(g => { g.latest = g.reports.reduce((m, r) => r.created_at > m ? r.created_at : m, ''); g.selling = g.reports.some(r => r.reason === 'selling'); });
+    return arr.sort((a, b) => (b.selling - a.selling) || (b.reports.length - a.reports.length) || b.latest.localeCompare(a.latest));
+}
+
+async function load() {
+    $('list').innerHTML = '<div class="empty">جاري التحميل...</div>';
+    $('detail').innerHTML = '<div class="empty">اختار بلاغ من القائمة</div>';
+    try {
+        const [pr, ar] = await Promise.all([CM.getReports(S.tab), CM.getAccountReports(S.tab)]);
+        S.groups = group(pr || [], ar || []);
+    } catch (e) { $('list').innerHTML = `<div class="empty">${E(CM.errText(e))}</div>`; return; }
+    if (S.tab === 'open') $('n-open').textContent = S.groups.length ? `(${S.groups.length})` : '';
+    if (!S.groups.length) { $('list').innerHTML = `<div class="empty">${S.tab === 'open' ? 'ما في بلاغات مفتوحة 🎉' : 'لسا ما في بلاغات محسومة'}</div>`; return; }
+    $('list').innerHTML = S.groups.map((g, i) => {
+        const t = CM.type(g.author.expert_type);
+        const title = g.kind === 'post' ? g.post.title : 'بلاغ على الحساب';
+        const st = S.tab === 'open' ? `<span class="pill ${g.reports.length >= 3 ? 'p-bad' : 'p-pending'}">${g.reports.length} بلاغ</span>`
+                                    : `<span class="pill ${STATUS[g.reports[0].status][0]}">${STATUS[g.reports[0].status][1]}</span>`;
+        return `<button class="item" data-i="${i}"><div class="av" style="background:${t.bg};color:${t.fg}">${g.selling ? '💰' : g.kind === 'post' ? '📝' : '👤'}</div>
+            <div class="col"><span class="t">${E(title)}</span><span class="s">${E(g.author.full_name || '')} · ${E(CM.timeAgo(g.latest))}</span></div>${st}</button>`;
+    }).join('');
+    $('list').querySelectorAll('.item').forEach(b => b.onclick = () => select(+b.dataset.i));
+    select(0);
+}
+
+function select(i) {
+    $('list').querySelectorAll('.item').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    render(S.groups[i]);
+}
+
+function render(g) {
+    const a = g.author, t = CM.type(a.expert_type);
+    const open = S.tab === 'open';
+    const counts = {};
+    g.reports.forEach(r => counts[r.reason] = (counts[r.reason] || 0) + 1);
+    const p = g.post;
+    const media = p ? [p.image_url ? `<img src="${E(p.image_url)}" alt="" style="max-width:100%;border-radius:12px;margin-top:10px">` : '',
+                       p.video_url ? `<div style="margin-top:10px"><a href="${E(p.video_url)}" target="_blank" rel="noopener">🎬 فتح الفيديو</a></div>` : ''].join('') : '';
+    $('detail').innerHTML = `<div class="detail">
+        <div class="row">
+            <div class="av lg" style="background:${t.bg};color:${t.fg}">${E(CM.initial(a.full_name))}</div>
+            <div><h2>${E(a.full_name || '')}</h2>
+            <div class="muted"><span class="pill" style="background:${t.bg};color:${t.fg}">${E(t.label)}</span>
+                · تحذيرات: <b>${a.expert_strikes || 0} من 3</b> · ${a.expert_status === 'suspended' ? '<span class="pill p-bad">موقوف</span>' : '<span class="pill p-ok">موثّق</span>'}</div></div>
+        </div>
+        ${p ? `<div><div class="muted" style="margin-bottom:6px">المنشور (${E(CM.KINDS[p.kind] || p.kind)} · ${E(POST_STATUS[p.status] || p.status)} · ${E(CM.timeAgo(p.created_at))})</div>
+            <div class="post-body"><b>${E(p.title)}</b>\n${E(p.body)}${media}</div></div>`
+            : '<div class="box"><div class="v">البلاغ على حساب المختص نفسه، مش على منشور معيّن.</div></div>'}
+        <div><div class="muted" style="margin-bottom:6px">أسباب البلاغ (${g.reports.length})</div>
+            <div class="reasons">${Object.entries(counts).map(([k, n]) => `<div>${k === 'selling' ? '💰 ' : ''}<b>${E(CM.REASONS[k] || k)}</b> × ${n}</div>`).join('')}
+            ${g.reports.filter(r => r.note).map(r => `<div class="muted">"${E(r.note)}" · ${E(CM.timeAgo(r.created_at))}</div>`).join('')}</div></div>
+        ${open ? `
+        <label class="field">ملاحظة للمختص (اختياري، بتوصله مع الإشعار)
+            <textarea id="note" rows="2" maxlength="300" placeholder="مثلاً: ممنوع ذكر أسعار أو روابط شراء."></textarea></label>
+        ${g.selling ? '<div class="muted" style="color:#be123c">في بلاغ "بيع أو ترويج": القاعدة إنه إيقاف التوثيق من أول مرة إذا تأكدت.</div>' : ''}
+        <div class="actions">
+            <button class="btn" id="dismiss">✓ ما في مخالفة${p && p.status === 'auto_hidden' ? ' (رجّع المنشور)' : ''}</button>
+            ${p ? '<button class="btn warn" id="remove">🗑 حذف المنشور + تحذير</button>' : ''}
+            <button class="btn danger-o" id="suspend">⛔ إيقاف التوثيق</button>
+            <span class="status" id="st"></span>
+        </div>
+        <div class="confirm" id="confirm"><strong>متأكد إنك بدك توقف توثيق ${E(a.full_name || '')}؟</strong>
+            <span>الشارة بتختفي، ومنشوراته بتختفي من المجتمع، وما بيقدر ينشر. بتقدر ترجعه بعدين من "إدارة المستخدمين".</span>
+            <div class="actions"><button class="btn danger" id="yes">نعم، أوقف التوثيق</button><button class="btn" id="no">تراجع</button></div></div>` : ''}
+    </div>`;
+    if (!open) return;
+    $('dismiss').onclick = () => act(g, 'dismiss');
+    if (p) $('remove').onclick = () => act(g, 'remove');
+    $('suspend').onclick = () => $('confirm').classList.add('on');
+    $('no').onclick = () => $('confirm').classList.remove('on');
+    $('yes').onclick = () => act(g, 'suspend');
+}
+
+function msg(m, ok) { const st = $('st'); st.textContent = m; st.style.color = ok ? '#047857' : '#be123c'; }
+
+async function act(g, action) {
+    if (S.busy) return;
+    S.busy = true;
+    const note = ($('note').value || '').trim();
+    $('detail').querySelectorAll('.btn').forEach(b => b.disabled = true);
+    msg('جاري الحفظ...', true);
+    try {
+        if (g.kind === 'post') await CM.resolveReport(g.post.id, action, note);
+        else if (action === 'dismiss') await CM.closeAccountReports(g.authorId, 'dismissed');
+        else { await CM.setExpertStatus(g.authorId, false, note); await CM.closeAccountReports(g.authorId, 'suspended'); }
+        msg({ dismiss: 'انقفل البلاغ ✓', remove: 'انحذف المنشور وانبعت تحذير ✓', suspend: 'انوقف التوثيق ✓' }[action], true);
+        setTimeout(() => { load(); CM.decorateNav(); }, 900);
+    } catch (e) {
+        msg(CM.errText(e));
+        $('detail').querySelectorAll('.btn').forEach(b => b.disabled = false);
+    } finally { S.busy = false; }
+}
+
+document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x === t));
+    S.tab = t.dataset.tab; load();
+});
+load();
+</script>
+</body>
+</html>

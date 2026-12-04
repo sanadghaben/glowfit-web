@@ -73,6 +73,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
 .mobile-toggle{display:none;font-size:24px;cursor:pointer}
 @media(max-width:1024px){.mobile-toggle{display:block}}
 </style>
+<link rel="stylesheet" href="./css/community-drawer.css">
 </head>
 <body>
 
@@ -120,6 +121,12 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
                 </button>
                 <button class="add-btn" onclick="openModal()"><span>+</span> إضافة مستخدم جديد</button>
             </div>
+        </div>
+
+        <div class="um-tabs" id="type-tabs">
+            <button class="um-tab on" data-type="">الكل</button>
+            <button class="um-tab" data-type="user">مستخدمين عاديين</button>
+            <button class="um-tab" data-type="expert">المختصين الموثّقين</button>
         </div>
 
         <div class="controls-bar">
@@ -268,11 +275,35 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
 </div>
 
 <script src="./js/api.js"></script>
+<script src="./js/community.js"></script>
+<script src="./js/expert-drawer.js"></script>
 <script>
     let currentPage = 1;
     let totalUsers = 0;
     const LIMIT = 10;
     let searchTimeout = null;
+    let userType = '';
+
+    // نفس getUsers بس مع فلتر نوع الحساب (عادي / مختص)
+    async function fetchUsersPage(page, search, skinFilter) {
+        const offset = (page - 1) * LIMIT;
+        let endpoint = `/rest/v1/profiles?select=*&is_deleted=eq.false&order=created_at.desc&limit=${LIMIT}&offset=${offset}`;
+        const clean = String(search || '').replace(/[,()*]/g, ' ').trim();
+        if (clean) { const q = encodeURIComponent(clean); endpoint += `&or=(full_name.ilike.*${q}*,email.ilike.*${q}*)`; }
+        if (skinFilter) endpoint += `&skin_type=eq.${encodeURIComponent(skinFilter)}`;
+        if (userType === 'expert') endpoint += '&expert_type=not.is.null';
+        if (userType === 'user') endpoint += '&expert_type=is.null';
+        return await apiRequest(endpoint);
+    }
+    function typeBadge(u) {
+        const t = CM.type(u.expert_type);
+        const off = u.expert_status === 'suspended';
+        return `<span class="um-badge" style="background:${off ? '#f1f5f9' : t.bg};color:${off ? '#64748b' : t.fg}">${t.short}${off ? ' · موقوف' : ''}</span>`;
+    }
+    document.querySelectorAll('#type-tabs .um-tab').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#type-tabs .um-tab').forEach(x => x.classList.toggle('on', x === b));
+        userType = b.dataset.type; loadUsers(1);
+    });
 
     // جلب المستخدمين
     async function loadUsers(page = 1) {
@@ -283,7 +314,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
         tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(0,0,0,0.3)">جاري التحميل...</td></tr>';
 
         try {
-            const users = await window.GlowFitAPI.getUsers(page, LIMIT, search, skinFilter);
+            const users = await fetchUsersPage(page, search, skinFilter);
             totalUsers = users.length < LIMIT ? (page - 1) * LIMIT + users.length : page * LIMIT + 1;
 
             if (!users || users.length === 0) {
@@ -307,6 +338,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
                             <div class="user-meta">
                                 <a href="User_Details.html?id=${user.id}" class="name" style="color:#1a1a2e;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='#9333ea'" onmouseout="this.style.color='#1a1a2e'">${user.full_name || 'بدون اسم'}</a>
                                 <span class="email">${user.email || ''}</span>
+                                ${user.expert_type ? typeBadge(user) : ''}
                             </div>
                         </div>
                     </td>
@@ -321,8 +353,9 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
                     </td>
                     <td>
                         <div class="actions-cell">
+                            ${user.expert_type ? `<div class="action-btn" title="منشوراته وإدارة التوثيق" onclick="openExpertDrawer('${user.id}')">📝</div>` : ''}
                             <div class="action-btn" title="تعديل" onclick="openEditModal('${user.id}','${user.full_name||''}','${user.skin_type||''}')">✏️</div>
-                            <div class="action-btn" title="إرسال إشعار" onclick="openNotificationModal('${user.id}','${user.full_name||''}')">🔔</div>
+                            <div class="action-btn" title="إرسال إشعار" data-id="${user.id}" data-name="${(user.full_name||'').replace(/[&<>"']/g,'')}" onclick="openNotificationModal(this.dataset.id, this.dataset.name)">🔔</div>
                             <div class="action-btn delete" title="تعطيل (يقدر يرجع لاحقاً)" onclick="deleteUser('${user.id}','${user.full_name||'هذا المستخدم'}')">🚫</div>
                             <div class="action-btn delete" title="حذف نهائي — بدون رجعة" onclick="permanentDeleteUser('${user.id}','${user.full_name||'هذا المستخدم'}','${user.email||''}')">🗑️</div>
                         </div>
@@ -466,10 +499,27 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
     }
     function closeNotificationModal() { document.getElementById('notificationModal').style.display = 'none'; document.getElementById('notificationForm').reset(); }
 
-    document.getElementById('notificationForm').addEventListener('submit', (e) => {
+    // إرسال إشعار حقيقي لمستخدمة وحدة (بينحفظ بجدول notifications، ومنه بينطلق Push لحالو)
+    document.getElementById('notificationForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        alert('تم إرسال الإشعار بنجاح! (محاكاة)');
-        closeNotificationModal();
+        const btn = document.getElementById('notif-submit-btn');
+        const userId = document.getElementById('notif-user-id').value;
+        const title = document.getElementById('notif-title').value.trim();
+        const body = document.getElementById('notif-message').value.trim();
+        if (!userId || !title || !body) return;
+        btn.disabled = true;
+        btn.innerText = 'جاري الإرسال...';
+        try {
+            await window.GlowFitAPI.sendNotification({ title, body, userId });
+            closeNotificationModal();
+            alert('تم إرسال الإشعار ✓');
+        } catch (error) {
+            console.error(error);
+            alert('صار خطأ أثناء الإرسال، حاول مرة ثانية');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'إرسال الإشعار الآن';
+        }
     });
 
     // تصدير البيانات إلى CSV
@@ -524,6 +574,11 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
         if (e.target == document.getElementById('notificationModal')) closeNotificationModal();
     }
 
+    // لو جاي من مربع البحث بالصفحة الرئيسية (?q=...) نعبّي البحث تلقائياً
+    try {
+        const initialQ = new URLSearchParams(window.location.search).get('q');
+        if (initialQ) document.getElementById('search-input').value = initialQ;
+    } catch (e) {}
     loadUsers(1);
 </script>
 </body>

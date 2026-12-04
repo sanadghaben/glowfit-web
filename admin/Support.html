@@ -3,75 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GlowFit Admin - Support & Chat</title>
+<title>GlowFit Admin - المحادثات والدعم</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:flex;min-height:100vh;overflow:hidden}
-
-/* Sidebar */
-.sidebar{width:260px;background:#1a1a2e;color:#fff;padding:30px 20px;display:flex;flex-direction:column;gap:30px;position:fixed;height:100vh;z-index:100}
-.logo{font-size:24px;font-weight:900;background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:20px}
-.nav-menu{display:flex;flex-direction:column;gap:10px}
-.nav-item{padding:12px 15px;border-radius:12px;color:rgba(255,255,255,0.6);text-decoration:none;font-size:14px;font-weight:500;transition:all 0.3s;display:flex;align-items:center;gap:12px}
-.nav-item:hover, .nav-item.active{background:rgba(255,255,255,0.05);color:#fff}
-.nav-item.active{background:linear-gradient(135deg,#9333ea,#ec4899);box-shadow:0 4px 15px rgba(147,51,234,0.3)}
-
-/* Main Content */
-.main-content{flex:1;margin-right:260px;display:flex;flex-direction:column;height:100vh}
-
-/* Top Header */
-.top-header{height:80px;background:#fff;padding:0 40px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9}
-.search-bar{position:relative;width:300px}
-.search-bar input{width:100%;padding:10px 40px 10px 15px;border-radius:10px;border:1px solid #e2e8f0;font-family:'Tajawal';outline:none}
-.search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:rgba(0,0,0,0.3)}
-
-.header-actions{display:flex;align-items:center;gap:20px}
-.notification-bell{position:relative;cursor:pointer;font-size:20px}
-.notif-badge{position:absolute;top:-2px;left:-2px;width:8px;height:8px;background:#ef4444;border-radius:50%;border:2px solid #fff}
-.admin-profile{display:flex;align-items:center;gap:12px;cursor:pointer}
-.admin-avatar{width:36px;height:36px;border-radius:10px;background:#f3e8ff;display:flex;align-items:center;justify-content:center;font-weight:800;color:#9333ea}
-.admin-info .name{font-size:14px;font-weight:700;display:block}
-.admin-info .status{font-size:11px;color:#10b981;font-weight:600}
-
-/* Chat Layout */
-.chat-container{flex:1;display:grid;grid-template-columns:350px 1fr;background:#fff;margin:20px;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,0.03);overflow:hidden;border:1px solid #f1f5f9}
-
-/* Conversations List */
-.convos-list{border-left:1px solid #f1f5f9;display:flex;flex-direction:column}
-.convos-header{padding:20px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
-.convos-header h3{font-size:18px;font-weight:800}
-.convos-scroll{flex:1;overflow-y:auto;padding:10px}
-.convo-item{padding:15px;border-radius:15px;display:flex;gap:12px;cursor:pointer;transition:all 0.2s;margin-bottom:5px}
-.convo-item:hover{background:#f8fafc}
-.convo-item.active{background:rgba(147,51,234,0.05);border-right:4px solid #9333ea}
-.convo-avatar{width:48px;height:48px;border-radius:14px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
-.convo-details{flex:1;min-width:0}
-.convo-top{display:flex;justify-content:space-between;margin-bottom:4px}
-.convo-name{font-weight:700;font-size:14px}
-.convo-time{font-size:11px;color:rgba(0,0,0,0.3)}
-.convo-last-msg{font-size:12px;color:rgba(0,0,0,0.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* Active Chat Box */
-.chat-box{display:flex;flex-direction:column;background:#fafbfc}
-.chat-header{padding:15px 25px;background:#fff;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
-.active-user-info{display:flex;align-items:center;gap:12px}
-.active-user-avatar{width:40px;height:40px;border-radius:12px;background:#f3e8ff;display:flex;align-items:center;justify-content:center;font-size:18px}
-.active-user-name h4{font-size:15px;font-weight:800}
-.active-user-name p{font-size:11px;color:#10b981}
-
-.chat-messages{flex:1;overflow-y:auto;padding:25px;display:flex;flex-direction:column;gap:15px}
-.message{max-width:70%;padding:12px 18px;border-radius:18px;font-size:14px;line-height:1.6;position:relative}
-.msg-received{align-self:flex-start;background:#fff;border:1px solid #f1f5f9;border-top-right-radius:4px}
-.msg-sent{align-self:flex-end;background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff;border-top-left-radius:4px}
-.msg-time{font-size:10px;margin-top:5px;display:block;opacity:0.6;text-align:left}
-
-.chat-input-area{padding:20px;background:#fff;border-top:1px solid #f1f5f9;display:flex;gap:15px;align-items:center}
-.chat-input-area input{flex:1;padding:12px 20px;border-radius:12px;border:1px solid #e2e8f0;font-family:'Tajawal';outline:none;background:#f8fafc}
-.send-btn{width:45px;height:45px;border-radius:12px;background:#1a1a2e;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s}
-.send-btn:hover{transform:scale(1.05);background:#9333ea}
-
-</style>
+<link rel="stylesheet" href="./css/community.css">
 </head>
 <body>
 
@@ -84,7 +18,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
         <a href="Orders.html" class="nav-item">🛒 الطلبات</a>
         <a href="Notifications.html" class="nav-item">🔔 الإشعارات</a>
         <a href="AI_Insights.html" class="nav-item">📈 تقارير التحليل</a>
-        <a href="#" class="nav-item active">💬 المحادثات والدعم</a>
+        <a href="Support.html" class="nav-item active">💬 المحادثات والدعم</a>
         <a href="Contact_Messages.html" class="nav-item">✉️ رسائل التواصل</a>
         <a href="Settings.html" class="nav-item">⚙️ الإعدادات</a>
     </nav>
@@ -94,115 +28,132 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
 </div>
 
 <div class="main-content">
-    <header class="top-header">
-        <div class="search-bar">
-            <span class="search-icon">🔍</span>
-            <input type="text" placeholder="بحث في المحادثات...">
+    <div class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('active')">☰</div>
+    <div class="page-header">
+        <div>
+            <h1>💬 المحادثات والدعم</h1>
+            <p>رسائل المستخدمين والمختصين من التطبيق. ردّك بيوصلهم كإشعار.</p>
         </div>
-        <div class="header-actions">
-            <div class="notification-bell">🔔<span class="notif-badge"></span></div>
-            <div class="admin-profile">
-                <div class="admin-info">
-                    <span class="name" id="header-admin-name">أحمد المدير</span>
-                    <span class="status">متصل الآن</span>
-                </div>
-                <div class="admin-avatar">AD</div>
-            </div>
+    </div>
+    <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="all">الكل <span class="n" id="n-all"></span></button>
+        <button class="tab" data-tab="experts">المختصين <span class="n" id="n-experts"></span></button>
+        <button class="tab" data-tab="users">المستخدمين <span class="n" id="n-users"></span></button>
+    </div>
+    <div class="chat">
+        <div class="panel">
+            <input class="inp" id="q" placeholder="🔍 بحث بالاسم أو الإيميل" style="margin-bottom:12px">
+            <div class="list" id="list"><div class="empty">جاري التحميل...</div></div>
         </div>
-    </header>
-
-    <div class="chat-container">
-        <!-- Conversations List -->
-        <div class="convos-list">
-            <div class="convos-header">
-                <h3>المحادثات</h3>
-                <span style="font-size:12px; background:#f3e8ff; color:#9333ea; padding:4px 8px; border-radius:8px; font-weight:800">12 نشط</span>
-            </div>
-            <div class="convos-scroll">
-                <div class="convo-item active">
-                    <div class="convo-avatar">👩</div>
-                    <div class="convo-details">
-                        <div class="convo-top">
-                            <span class="convo-name">سارة محمد</span>
-                            <span class="convo-time">12:30 م</span>
-                        </div>
-                        <div class="convo-last-msg">شكراً لك، هل يمكنني معرفة متى سيصل الطلب؟</div>
-                    </div>
-                </div>
-                <div class="convo-item">
-                    <div class="convo-avatar">👱‍♀️</div>
-                    <div class="convo-details">
-                        <div class="convo-top">
-                            <span class="convo-name">ليلى الأحمد</span>
-                            <span class="convo-time">أمس</span>
-                        </div>
-                        <div class="convo-last-msg">لدي مشكلة في فحص البشرة بالذكاء الاصطناعي</div>
-                    </div>
-                </div>
-                <div class="convo-item">
-                    <div class="convo-avatar">👩🏻</div>
-                    <div class="convo-details">
-                        <div class="convo-top">
-                            <span class="convo-name">نورة السبيعي</span>
-                            <span class="convo-time">أمس</span>
-                        </div>
-                        <div class="convo-last-msg">هل يتوفر غسول سيرافي للبشرة الجافة؟</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Chat Box -->
-        <div class="chat-box">
-            <div class="chat-header">
-                <div class="active-user-info">
-                    <div class="active-user-avatar">👩</div>
-                    <div class="active-user-name">
-                        <h4>سارة محمد</h4>
-                        <p>نشط الآن</p>
-                    </div>
-                </div>
-                <div style="display:flex; gap:15px">
-                    <span style="cursor:pointer" title="معلومات المستخدم">ℹ️</span>
-                    <span style="cursor:pointer" title="إغلاق التذكرة">✅</span>
-                </div>
-            </div>
-
-            <div class="chat-messages">
-                <div class="message msg-received">
-                    مرحباً، لقد قمت بإجراء فحص للبشرة وظهرت لي نتائج غير متوقعة. هل يمكنني مراجعة أخصائي؟
-                    <span class="msg-time">10:15 ص</span>
-                </div>
-                <div class="message msg-sent">
-                    أهلاً بكِ سارة. نحن هنا للمساعدة. هل يمكنكِ إرفاق صورة النتائج التي ظهرت لكِ؟
-                    <span class="msg-time">10:18 ص</span>
-                </div>
-                <div class="message msg-received">
-                    نعم بالتأكيد، لحظة واحدة سأقوم بإرفاقها.
-                    <span class="msg-time">10:20 ص</span>
-                </div>
-                <div class="message msg-received">
-                    شكراً لك، هل يمكنني معرفة متى سيصل الطلب الذي قمت بشرائه بالأمس؟
-                    <span class="msg-time">12:30 م</span>
-                </div>
-            </div>
-
-            <div class="chat-input_area">
-                <div class="chat-input-area">
-                    <span style="cursor:pointer; font-size:20px">📎</span>
-                    <input type="text" placeholder="اكتب رسالتك هنا...">
-                    <div class="send-btn">✈️</div>
-                </div>
-            </div>
-        </div>
+        <div class="panel box-chat" id="chatbox"><div class="empty" style="margin:auto">اختار محادثة من القائمة</div></div>
     </div>
 </div>
 
-</body>
 <script src="./js/api.js"></script>
+<script src="./js/community.js"></script>
 <script>
-function toggleSidebar() {
-    document.querySelector('.sidebar').classList.toggle('active');
+const S = { tab: 'all', threads: [], cur: null, msgs: [], sending: false };
+const $ = id => document.getElementById(id);
+const E = CM.esc;
+const QUICK = ['أهلاً، كيف بقدر أساعدك؟', 'شكراً لتواصلك، عم نفحص الموضوع وبنرجعلك بأقرب وقت.', 'تم حل المشكلة، جرّب مرة ثانية وخبرنا.', 'طلب التوثيق قيد المراجعة، بيوصلك إشعار بالقرار.'];
+
+const isExpert = t => !!t.profiles?.expert_type;
+function filtered() {
+    const q = $('q').value.trim().toLowerCase();
+    return S.threads.filter(t => (S.tab === 'all' || (S.tab === 'experts') === isExpert(t)) &&
+        (!q || (t.profiles?.full_name || '').toLowerCase().includes(q) || (t.profiles?.email || '').toLowerCase().includes(q)));
 }
+
+async function loadThreads() {
+    try { S.threads = await CM.getThreads() || []; }
+    catch (e) { $('list').innerHTML = `<div class="empty">${E(CM.errText(e))}</div>`; return; }
+    const unread = arr => arr.filter(t => t.unread_admin > 0).length;
+    $('n-all').textContent = unread(S.threads) ? `(${unread(S.threads)})` : '';
+    $('n-experts').textContent = unread(S.threads.filter(isExpert)) ? `(${unread(S.threads.filter(isExpert))})` : '';
+    $('n-users').textContent = unread(S.threads.filter(t => !isExpert(t))) ? `(${unread(S.threads.filter(t => !isExpert(t)))})` : '';
+    renderList();
+}
+
+function renderList() {
+    const arr = filtered();
+    if (!arr.length) { $('list').innerHTML = `<div class="empty">${S.threads.length ? 'ما في نتائج' : 'لسا ما وصلت أي رسالة'}</div>`; return; }
+    $('list').innerHTML = arr.map(t => {
+        const p = t.profiles || {}, ty = CM.type(p.expert_type);
+        return `<button class="item${S.cur && S.cur.id === t.id ? ' on' : ''}" data-id="${t.id}">
+            <div class="av">${p.avatar_url ? `<img src="${E(p.avatar_url)}" alt="" onerror="this.remove()">` : E(CM.initial(p.full_name || p.email))}</div>
+            <div class="col"><span class="t">${E(p.full_name || p.email || 'مستخدم')} ${p.expert_type ? `<span class="pill" style="background:${ty.bg};color:${ty.fg}">${E(ty.short)}</span>` : ''}</span>
+            <span class="s">${E(t.last_message || '')}</span></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="muted">${E(CM.clock(t.last_message_at))}</span>
+            ${t.unread_admin > 0 ? `<span class="unread">${t.unread_admin}</span>` : ''}</div></button>`;
+    }).join('');
+    $('list').querySelectorAll('.item').forEach(b => b.onclick = () => open(S.threads.find(t => t.id === b.dataset.id)));
+}
+
+async function open(t) {
+    S.cur = t; S.msgs = [];
+    renderList();
+    const p = t.profiles || {}, ty = CM.type(p.expert_type);
+    const sub = [p.email, p.expert_type ? ty.label + (p.expert_status === 'suspended' ? ' (موقوف)' : '') : 'مستخدم عادي', p.expert_country || '', p.skin_type ? 'بشرة: ' + p.skin_type : ''].filter(Boolean).join(' · ');
+    $('chatbox').innerHTML = `
+        <div class="chat-head"><div class="av">${E(CM.initial(p.full_name || p.email))}</div>
+            <div class="col" style="display:flex;flex-direction:column"><b>${E(p.full_name || p.email || 'مستخدم')}</b><span class="muted">${E(sub)}</span></div>
+            <a class="btn sm" style="margin-inline-start:auto;display:inline-flex;align-items:center;text-decoration:none" href="User_Details.html?id=${encodeURIComponent(t.user_id)}">الملف</a></div>
+        <div class="msgs" id="msgs"><div class="empty">جاري التحميل...</div></div>
+        <div class="quick">${QUICK.map((q, i) => `<button data-q="${i}">${E(q.length > 28 ? q.slice(0, 28) + '…' : q)}</button>`).join('')}</div>
+        <div class="composer"><textarea id="txt" rows="1" maxlength="2000" placeholder="اكتب ردّك... (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+            <button class="btn ok" id="send">إرسال</button></div>`;
+    $('chatbox').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('txt').value = QUICK[+b.dataset.q]; $('txt').focus(); });
+    $('send').onclick = send;
+    $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+    await loadMsgs(true);
+    if (t.unread_admin > 0) { await CM.markRead(t.id); t.unread_admin = 0; renderList(); CM.decorateNav(); }
+}
+
+async function loadMsgs(scroll) {
+    if (!S.cur) return;
+    const id = S.cur.id;
+    let arr;
+    try { arr = await CM.getMessages(id) || []; } catch (e) { return; }
+    if (!S.cur || S.cur.id !== id) return;
+    if (arr.length === S.msgs.length && !scroll) return false;
+    S.msgs = arr;
+    const box = $('msgs');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = arr.length ? arr.map(m => `<div class="msg ${m.from_admin ? 'out' : 'in'}">${E(m.body)}<span class="tm">${E(CM.clock(m.created_at))}</span></div>`).join('')
+                               : '<div class="empty">ما في رسائل لسا</div>';
+    if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+    return true;
+}
+
+async function send() {
+    const body = $('txt').value.trim();
+    if (!body || S.sending || !S.cur) return;
+    S.sending = true; $('send').disabled = true;
+    try {
+        await CM.sendMessage(S.cur.id, body);
+        $('txt').value = '';
+        await loadMsgs(true);
+        loadThreads();
+    } catch (e) { alert(CM.errText(e)); }
+    finally { S.sending = false; $('send').disabled = false; }
+}
+
+document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x === t));
+    S.tab = t.dataset.tab; renderList();
+});
+$('q').addEventListener('input', renderList);
+
+(async () => {
+    await loadThreads();
+    const want = new URLSearchParams(location.search).get('user');
+    const t = want && S.threads.find(x => x.user_id === want);
+    if (t) open(t);
+})();
+setInterval(() => { if (!document.hidden) loadMsgs(false).then(async changed => {
+    if (changed && S.cur && S.msgs.length && !S.msgs[S.msgs.length - 1].from_admin) await CM.markRead(S.cur.id);
+}); }, 5000);
+setInterval(() => { if (!document.hidden) loadThreads(); }, 15000);
 </script>
+</body>
 </html>

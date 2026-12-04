@@ -125,7 +125,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
             <div class="mobile-toggle" onclick="toggleSidebar()">☰</div>
             <div class="header-search">
                 <span class="search-icon">🔍</span>
-                <input type="text" placeholder="البحث عن مستخدمين، منتجات، أو تقارير...">
+                <input type="text" id="header-search-input" placeholder="ابحث عن مستخدم بالاسم أو البريد ثم اضغط Enter..." onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q){window.location.href='User_Management.html?q='+encodeURIComponent(q);}}">
             </div>
         </div>
         <div class="header-actions">
@@ -204,6 +204,27 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
                     <span class="label">زيارات صفحة الهبوط</span>
                 </div>
             </div>
+        </div>
+
+        <!-- المجتمع -->
+        <div class="stat-card" id="cm-card" style="margin-bottom:30px">
+            <div class="stat-header" style="justify-content:space-between">
+                <div style="display:flex;align-items:center;gap:12px"><div class="stat-icon" style="background:#fdf2f8; color:#db2777">🌸</div>
+                <b style="font-size:16px">مجتمع GlowFit</b></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+                <a href="Expert_Requests.html" class="cm-tile"><b id="cm-apps">...</b><span>طلبات توثيق بانتظارك</span></a>
+                <a href="Community_Reports.html" class="cm-tile"><b id="cm-reports">...</b><span>بلاغات مفتوحة</span></a>
+                <a href="Support.html" class="cm-tile"><b id="cm-chats">...</b><span>محادثات غير مقروءة</span></a>
+                <a href="User_Management.html" class="cm-tile"><b id="cm-experts">...</b><span>مختصين موثّقين</span></a>
+                <div class="cm-tile"><b id="cm-posts">...</b><span>منشورات ظاهرة</span></div>
+            </div>
+            <style>.cm-tile{background:#f8fafc;border-radius:16px;padding:14px;text-decoration:none;color:#1a1a2e;display:flex;flex-direction:column;gap:4px}.cm-tile b{font-size:24px;font-weight:900}.cm-tile span{font-size:12px;color:#64748b}.cm-tile b.hot{color:#db2777}</style>
+            <script>document.addEventListener('cm-counts', function (e) {
+                var c = e.detail, set = function (id, n, hot) { var el = document.getElementById(id); el.textContent = n; el.classList.toggle('hot', !!hot && n > 0); };
+                set('cm-apps', c.pendingApps + c.pendingAvatars, true); set('cm-reports', c.openReports, true); set('cm-chats', c.unreadChats, true);
+                set('cm-experts', c.experts); set('cm-posts', c.livePosts);
+            });</script>
         </div>
 
         <div class="content-grid">
@@ -299,6 +320,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
 
 </body>
 <script src="./js/api.js"></script>
+<script src="./js/community.js"></script>
 <script>
     const GlowFitAPI = window.GlowFitAPI;
 
