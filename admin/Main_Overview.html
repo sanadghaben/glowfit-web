@@ -214,6 +214,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
                 <a href="Expert_Requests.html" class="cm-tile"><b id="cm-apps">...</b><span>طلبات توثيق بانتظارك</span></a>
+                <a href="Pending_Posts.html" class="cm-tile"><b id="cm-pending">...</b><span>منشورات للمراجعة</span></a>
                 <a href="Community_Reports.html" class="cm-tile"><b id="cm-reports">...</b><span>بلاغات مفتوحة</span></a>
                 <a href="Support.html" class="cm-tile"><b id="cm-chats">...</b><span>محادثات غير مقروءة</span></a>
                 <a href="User_Management.html" class="cm-tile"><b id="cm-experts">...</b><span>مختصين موثّقين</span></a>
@@ -222,7 +223,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
             <style>.cm-tile{background:#f8fafc;border-radius:16px;padding:14px;text-decoration:none;color:#1a1a2e;display:flex;flex-direction:column;gap:4px}.cm-tile b{font-size:24px;font-weight:900}.cm-tile span{font-size:12px;color:#64748b}.cm-tile b.hot{color:#db2777}</style>
             <script>document.addEventListener('cm-counts', function (e) {
                 var c = e.detail, set = function (id, n, hot) { var el = document.getElementById(id); el.textContent = n; el.classList.toggle('hot', !!hot && n > 0); };
-                set('cm-apps', c.pendingApps + c.pendingAvatars, true); set('cm-reports', c.openReports, true); set('cm-chats', c.unreadChats, true);
+                set('cm-apps', c.pendingApps + c.pendingAvatars, true); set('cm-reports', c.openReports, true); set('cm-pending', c.pendingPosts || 0, true); set('cm-chats', c.unreadChats, true);
                 set('cm-experts', c.experts); set('cm-posts', c.livePosts);
             });</script>
         </div>

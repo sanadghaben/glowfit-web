@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlowFit Admin - منشورات للمراجعة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/community.css">
+<style>
+.pv{width:300px;flex-shrink:0;background:#0A0A0F;color:#F5F0FA;border-radius:28px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-self:flex-start}
+.pv .lbl{font-size:11px;color:#B9AACD}
+.pv .who{display:flex;align-items:center;gap:8px}
+.pv .who .av{width:34px;height:34px;font-size:14px}
+.pv .who b{font-size:13px;display:block}.pv .who span{font-size:11px}
+.pv h3{font-size:16px;line-height:1.4;margin:0}
+.pv p{margin:0;font-size:13px;line-height:1.8;color:#DDD3EA;white-space:pre-wrap;word-break:break-word}
+.pv img{width:100%;border-radius:14px}
+.pv .disc{font-size:11px;color:#CFC3DE;background:#1E1830;border-radius:10px;padding:8px 10px}
+.rv{display:flex;gap:24px;align-items:flex-start}
+@media (max-width:1300px){.rv{flex-direction:column}.pv{width:100%;max-width:360px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#475569;font-size:12px;font-weight:700}
+.chip.on{border-color:#e11d48;background:#fef2f2;color:#e11d48}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="logo">GlowFit Admin</div>
+    <nav class="nav-menu">
+        <a href="Main_Overview.html" class="nav-item">📊 لوحة الملخص</a>
+        <a href="User_Management.html" class="nav-item">👥 إدارة المستخدمين</a>
+        <a href="Product_Management.html" class="nav-item">🧴 المنتجات والمخزون</a>
+        <a href="Orders.html" class="nav-item">🛒 الطلبات</a>
+        <a href="Notifications.html" class="nav-item">🔔 الإشعارات</a>
+        <a href="AI_Insights.html" class="nav-item">📈 تقارير التحليل</a>
+        <a href="Support.html" class="nav-item">💬 المحادثات والدعم</a>
+        <a href="Contact_Messages.html" class="nav-item">✉️ رسائل التواصل</a>
+        <a href="Settings.html" class="nav-item">⚙️ الإعدادات</a>
+    </nav>
+    <div style="margin-top:auto; padding-top:20px; border-top:1px solid rgba(255,255,255,0.1)">
+        <a href="#" class="nav-item" style="color:#ef4444" onclick="event.preventDefault(); window.GlowFitAPI && window.GlowFitAPI.signOut();">🚪 تسجيل الخروج</a>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('active')">☰</div>
+    <div class="page-header">
+        <div>
+            <h1>📝 منشورات للمراجعة</h1>
+            <p>أول 3 منشورات لكل مختص جديد بتستنى موافقتك. بعدها بتنزل مباشرة.</p>
+        </div>
+    </div>
+
+    <div class="split">
+        <div class="panel"><div class="list" id="list"><div class="empty">جاري التحميل...</div></div></div>
+        <div class="panel" id="detail"><div class="empty">اختار منشور من القائمة</div></div>
+    </div>
+</div>
+
+<script src="./js/api.js"></script>
+<script src="./js/community.js"></script>
+<script>
+const S = { items: [], hist: {}, sel: -1, reason: null, busy: false };
+const $ = id => document.getElementById(id);
+const E = CM.esc;
+
+async function load() {
+    $('list').innerHTML = '<div class="empty">جاري التحميل...</div>';
+    $('detail').innerHTML = '<div class="empty">اختار منشور من القائمة</div>';
+    try {
+        S.items = await CM.getPendingPosts() || [];
+        S.hist = await CM.reviewHistory([...new Set(S.items.map(p => p.author_id))]);
+    } catch (e) { $('list').innerHTML = `<div class="empty">${E(CM.errText(e))}</div>`; return; }
+    // ترتيب كل منشور ضمن فترة المراجعة: المقبولين + ترتيبه بين المستنيين
+    const seen = {};
+    S.items.forEach(p => { seen[p.author_id] = (seen[p.author_id] || 0) + 1; p._n = Math.min(3, (S.hist[p.author_id]?.approved || 0) + seen[p.author_id]); });
+    if (!S.items.length) { $('list').innerHTML = '<div class="empty">ما في منشورات مستنية 🎉</div>'; return; }
+    $('list').innerHTML = S.items.map((p, i) => `<button class="item" data-i="${i}" style="flex-direction:column;align-items:stretch;gap:4px">
+        <span style="display:flex;align-items:center;gap:8px"><span class="t" style="flex:1">${E(p.title)}</span><span class="pill p-pending">مستني</span></span>
+        <span class="s">${E(p.profiles?.full_name || '')} · ${E(CM.KINDS[p.kind] || p.kind)} · المنشور ${p._n} من 3 · ${E(CM.timeAgo(p.created_at))}</span></button>`).join('');
+    $('list').querySelectorAll('.item').forEach(b => b.onclick = () => select(+b.dataset.i));
+    select(0);
+}
+
+function select(i) {
+    S.sel = i; S.reason = null;
+    $('list').querySelectorAll('.item').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    render(S.items[i]);
+}
+
+function render(p) {
+    const a = p.profiles || {}, t = CM.type(a.expert_type), h = S.hist[p.author_id] || { approved: 0, rejected: 0 };
+    const history = h.approved || h.rejected ? `${h.approved} انقبل · ${h.rejected} انرفض` : 'أول منشور';
+    const resent = p.review_note ? `<div class="box" style="background:#fffbeb"><div class="k">انرفض قبل وانبعت من جديد بعد التعديل. السبب السابق:</div><div class="v">${E(p.review_note)}</div></div>` : '';
+    $('detail').innerHTML = `<div class="rv">
+        <div class="pv">
+            <span class="lbl">معاينة كيف رح يطلع بالتطبيق</span>
+            <div class="who"><div class="av">${a.avatar_url ? `<img src="${E(a.avatar_url)}" alt="" onerror="this.remove()">` : E(CM.initial(a.full_name))}</div>
+                <div><b>${E(a.full_name || '')}</b><span style="color:${t.fg === '#2563eb' ? '#93C5FD' : t.fg === '#db2777' ? '#F9A8D4' : '#6EE7B7'}">${E(t.badge)}</span></div></div>
+            <h3>${E(p.title)}</h3>
+            ${p.body ? `<p>${E(p.body)}</p>` : ''}
+            ${p.image_url ? `<img src="${E(p.image_url)}" alt="">` : ''}
+            ${p.video_url ? `<a href="${E(p.video_url)}" target="_blank" rel="noopener" style="color:#F9A8D4;font-size:13px">🎬 فتح الفيديو</a>` : ''}
+            <span class="disc">رأي مهني عام، ليس بديلاً عن استشارة الطبيب.</span>
+        </div>
+        <div class="detail" style="flex:1;min-width:0">
+            <div class="grid2">
+                <div class="box"><div class="k">المختص</div><div class="v" style="font-weight:700">${E(a.full_name || '')}</div><div style="font-size:12px;color:${t.fg};font-weight:700">${E(t.badge)}</div></div>
+                <div class="box"><div class="k">فترة المراجعة</div><div class="v" style="font-weight:700">المنشور ${p._n} من 3</div><div class="muted">${E(history)}</div></div>
+            </div>
+            ${resent}
+            <div class="box" style="font-size:13px;color:#475569;line-height:1.8"><b style="color:#1a1a2e">شو تفحص:</b> ما في روابط شراء أو أكواد خصم · ما في وعود علاج أو تشخيص · المعلومة منطقية ومش خطيرة · اللغة محترمة</div>
+            <div><div class="muted" style="margin-bottom:8px">سبب الرفض (إذا رفضت)</div>
+                <div class="chips">${Object.entries(CM.REVIEW_REASONS).map(([k, v]) => `<button class="chip" data-r="${k}" aria-pressed="false">${E(v)}</button>`).join('')}</div></div>
+            <label class="field">ملاحظة للمختص (اختياري، بتوصله مع السبب)
+                <textarea id="note" rows="2" maxlength="300" placeholder="مثلاً: احذف كود الخصم وابعته من جديد."></textarea></label>
+            <div class="actions">
+                <button class="btn ok" id="approve">✓ نشر</button>
+                <button class="btn danger-o" id="reject">رفض مع السبب</button>
+                <span class="status" id="st"></span>
+            </div>
+            <div class="muted">المنشور المرفوض ما بينحسب من الثلاثة. وبعد 3 منشورات مقبولة، المختص بيصير ينشر مباشرة.</div>
+        </div></div>`;
+    $('detail').querySelectorAll('.chip').forEach(c => c.onclick = () => {
+        S.reason = S.reason === c.dataset.r ? null : c.dataset.r;
+        $('detail').querySelectorAll('.chip').forEach(x => { const on = x.dataset.r === S.reason; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    });
+    $('approve').onclick = () => decide(p, true);
+    $('reject').onclick = () => decide(p, false);
+}
+
+function msg(m, ok) { const st = $('st'); st.textContent = m; st.style.color = ok ? '#047857' : '#be123c'; }
+
+async function decide(p, approve) {
+    if (S.busy) return;
+    if (!approve && !S.reason) { msg('اختار سبب الرفض أول، لأنه بيوصل للمختص.'); return; }
+    S.busy = true;
+    $('detail').querySelectorAll('.btn').forEach(b => b.disabled = true);
+    msg('جاري الحفظ...', true);
+    try {
+        await CM.reviewPost(p.id, approve, approve ? null : S.reason, approve ? null : $('note').value.trim());
+        msg(approve ? 'انشر ووصل إشعار للمختص ✓' : 'انرفض ووصل السبب للمختص.', true);
+        setTimeout(() => { load(); CM.decorateNav(); }, 900);
+    } catch (e) {
+        msg(CM.errText(e));
+        $('detail').querySelectorAll('.btn').forEach(b => b.disabled = false);
+    } finally { S.busy = false; }
+}
+
+load();
+</script>
+</body>
+</html>

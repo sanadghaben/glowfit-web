@@ -50,6 +50,7 @@ const CM = {
         const m = String(e && e.message || e || '');
         const map = {
             not_pending: 'هاد الطلب انحسم قبل.',
+            not_found: 'ما لقيناه، يمكن انحذف.',
             no_badge_for_other: 'ما في شارة لنوع "غير ذلك"، فما بنقدر نوثّقه. ارفضه مع السبب.',
             reason_required: 'لازم تكتب سبب الرفض.',
             forbidden: 'حسابك ما عنده صلاحية لهالإشي.',
@@ -140,6 +141,26 @@ const CM = {
         return await CM.rpc('admin_set_expert_status', { p_user: userId, p_active: active, p_note: note || null });
     },
 
+    // --- منشورات للمراجعة (أول 3 منشورات لكل مختص) ---
+    REVIEW_REASONS: { promo: 'ترويج أو كود خصم', wrong_info: 'معلومة غير دقيقة', cure_claim: 'وعد علاج أو تشخيص', unclear: 'غير واضح' },
+    async getPendingPosts() {
+        return await apiRequest(`/rest/v1/community_posts?select=*,profiles!community_posts_author_id_fkey(full_name,avatar_url,expert_type,expert_status)&status=eq.pending_review&order=created_at.asc&limit=200`);
+    },
+    // كم منشور انقبل/انرفض لكل مختص (عشان "المنشور 2 من 3")
+    async reviewHistory(authorIds) {
+        if (!authorIds.length) return {};
+        const rows = await apiRequest(`/rest/v1/community_posts?select=author_id,approved_at,status&author_id=in.(${authorIds.join(',')})&or=(approved_at.not.is.null,status.eq.rejected)`).catch(() => []);
+        const h = {};
+        for (const r of rows || []) {
+            const x = h[r.author_id] || (h[r.author_id] = { approved: 0, rejected: 0 });
+            if (r.approved_at) x.approved++; else x.rejected++;
+        }
+        return h;
+    },
+    async reviewPost(postId, approve, reason, note) {
+        return await CM.rpc('admin_review_post', { p_post: postId, p_approve: approve, p_reason: reason || null, p_note: note || null });
+    },
+
     // --- منشورات المختص ---
     async getPostsOf(authorId) {
         return await apiRequest(`/rest/v1/community_posts?select=*&author_id=eq.${authorId}&status=neq.deleted&order=created_at.desc`);
@@ -177,15 +198,16 @@ const CM = {
 
     // --- عدّادات القائمة والملخص ---
     async counts() {
-        const [pendingApps, openReports, pendingAvatars, unreadChats, experts, livePosts] = await Promise.all([
+        const [pendingApps, openReports, pendingAvatars, unreadChats, experts, livePosts, pendingPosts] = await Promise.all([
             CM.count('/rest/v1/expert_applications?status=eq.pending'),
             CM.count('/rest/v1/post_reports?status=eq.open'),
             CM.count('/rest/v1/profiles?pending_avatar_url=not.is.null'),
             CM.count('/rest/v1/support_threads?unread_admin=gt.0'),
             CM.count('/rest/v1/profiles?expert_status=eq.active'),
-            CM.count('/rest/v1/community_posts?status=eq.live')
+            CM.count('/rest/v1/community_posts?status=eq.live'),
+            CM.count('/rest/v1/community_posts?status=eq.pending_review')
         ]);
-        return { pendingApps, openReports, pendingAvatars, unreadChats, experts, livePosts };
+        return { pendingApps, openReports, pendingAvatars, unreadChats, experts, livePosts, pendingPosts };
     }
 };
 
@@ -202,6 +224,7 @@ CM.decorateNav = async function () {
     const page = location.pathname.split('/').pop();
     const links = [
         ['Expert_Requests.html', '🌸 طلبات التوثيق', 'apps'],
+        ['Pending_Posts.html', '📝 منشورات للمراجعة', 'pending'],
         ['Community_Reports.html', '🚩 بلاغات المجتمع', 'reports']
     ];
     const support = [...menu.querySelectorAll('a.nav-item')].find(a => a.textContent.includes('المحادثات والدعم'));
@@ -224,6 +247,7 @@ CM.decorateNav = async function () {
         const set = (key, n) => document.querySelectorAll(`.cm-badge[data-cm="${key}"]`).forEach(b => { b.textContent = n; b.classList.toggle('on', n > 0); });
         set('apps', c.pendingApps + c.pendingAvatars);
         set('reports', c.openReports);
+        set('pending', c.pendingPosts);
         set('chats', c.unreadChats);
         document.dispatchEvent(new CustomEvent('cm-counts', { detail: c }));
     } catch (e) { /* الجداول لسا مش موجودة: ما في عدّادات */ }
