@@ -1,7 +1,7 @@
 // درج "منشورات المختص" بصفحة إدارة المستخدمين: إحصائيات، منشورات (إخفاء/إظهار/حذف)، إيقاف أو إرجاع التوثيق
 (function () {
     const E = CM.esc;
-    const POST = { live: ['ظاهر', '#ecfdf5', '#047857'], hidden: ['مخفي من الأدمن', '#f1f5f9', '#475569'], auto_hidden: ['مخفي تلقائياً (بلاغات)', '#fffbeb', '#b45309'] };
+    const POST = { live: ['ظاهر', '#ecfdf5', '#047857'], hidden: ['مخفي من الأدمن', '#f1f5f9', '#475569'], auto_hidden: ['مخفي تلقائياً (بلاغات)', '#fffbeb', '#b45309'], pending_review: ['مستني مراجعة', '#fffbeb', '#b45309'], rejected: ['مرفوض', '#fef2f2', '#be123c'] };
     let user = null;
 
     function shell() {
@@ -66,7 +66,9 @@
                         <span class="xd-pill" style="background:${s[1]};color:${s[2]}">${s[0]}</span></div>
                     ${p.body ? `<div class="b">${E(p.body)}</div>` : ''}
                     <div class="xd-row">
-                        ${p.status === 'live' ? '<button class="xd-btn" data-act="hidden">🙈 إخفاء</button>' : '<button class="xd-btn green" data-act="live">👁 إظهار</button>'}
+                        ${p.status === 'live' ? '<button class="xd-btn" data-act="hidden">🙈 إخفاء</button>'
+                          : ['hidden', 'auto_hidden'].includes(p.status) ? '<button class="xd-btn green" data-act="live">👁 إظهار</button>'
+                          : p.status === 'pending_review' ? '<a class="xd-btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="Pending_Posts.html">راجعه</a>' : ''}
                         <button class="xd-btn red" data-act="deleted">🗑 حذف</button>
                     </div></div>`;
             }).join('') : '<div class="xd-empty">لسا ما نشر إشي</div>'}`;
