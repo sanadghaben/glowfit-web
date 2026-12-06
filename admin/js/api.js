@@ -2,9 +2,23 @@
 // GlowFit Admin - API Configuration
 // =============================================
 
-const SUPABASE_URL = 'https://ojaxkhkbyfkcwgavxihq.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9qYXhraGtieWZrY3dnYXZ4aWhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTIxNjQsImV4cCI6MjA5MzIyODE2NH0.g5fsf1h9nQ1E3XpBCKMIVkVb7lMCp0uUc5SLUEdNZpM';
-const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9qYXhraGtieWZrY3dnYXZ4aWhxIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NzY1MjE2NCwiZXhwIjoyMDkzMjI4MTY0fQ.9du_AdtPCbyHp3-SLE3Aa9ecq0BAj9W_5vsM68AffDA';
+// البيئة: أي رابط معاينة لفرع develop (أو localhost) = تجريبي (Staging). غير هيك = الحقيقي (Production)
+const IS_STAGING = /-git-develop-/.test(location.hostname) || ['localhost', '127.0.0.1'].includes(location.hostname);
+const SUPABASE_URL = IS_STAGING ? 'https://glxpbdgpxxlvnklcrkai.supabase.co' : 'https://ojaxkhkbyfkcwgavxihq.supabase.co';
+const SUPABASE_ANON_KEY = IS_STAGING
+    ? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdseHBiZGdweHhsdm5rbGNya2FpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNDQ0MTcsImV4cCI6MjEwNzYyMDQxN30.BTXYXa7k2eI7DcOlpK2WWBNn-1UbI3v3QOAr5K3expc'
+    : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9qYXhraGtieWZrY3dnYXZ4aWhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTIxNjQsImV4cCI6MjA5MzIyODE2NH0.g5fsf1h9nQ1E3XpBCKMIVkVb7lMCp0uUc5SLUEdNZpM';
+
+// شريط أحمر ظاهر بكل صفحات لوحة التحكم على Staging عشان ما نخلط بينها وبين الحقيقية
+if (IS_STAGING) {
+    document.addEventListener('DOMContentLoaded', () => {
+        const bar = document.createElement('div');
+        bar.textContent = '⚠ STAGING — بيئة تجريبية (بيانات غير حقيقية)';
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:600 12px/22px sans-serif;pointer-events:none';
+        document.body.appendChild(bar);
+        document.body.style.paddingTop = '22px';
+    });
+}
 
 // =============================================
 // Helper - طلب API
@@ -439,8 +453,11 @@ window.GlowFitAPI = {
     async getUsers(page = 1, limit = 10, search = '', skinFilter = '') {
         const offset = (page - 1) * limit;
         let endpoint = `/rest/v1/profiles?select=*&is_deleted=eq.false&order=created_at.desc&limit=${limit}&offset=${offset}`;
-        if (search) {
-            endpoint += `&or=(full_name.ilike.*${search}*,email.ilike.*${search}*)`;
+        // تنظيف نص البحث: حذف الرموز اللي بتكسر صيغة الفلتر، وترميز الباقي (عربي، +، & ...)
+        const cleanSearch = String(search || '').replace(/[,()*]/g, ' ').trim();
+        if (cleanSearch) {
+            const s = encodeURIComponent(cleanSearch);
+            endpoint += `&or=(full_name.ilike.*${s}*,email.ilike.*${s}*)`;
         }
         if (skinFilter) {
             endpoint += `&skin_type=eq.${skinFilter}`;
@@ -626,6 +643,13 @@ window.GlowFitAPI = {
         });
     },
 
+    // كم جهاز مسجّل عنده رمز Push (FCM). userId اختياري: لمستخدمة وحدة
+    async getPushDeviceCount(userId) {
+        const filter = userId ? `&id=eq.${encodeURIComponent(userId)}` : '&is_deleted=eq.false';
+        const data = await getCount(`/rest/v1/profiles?fcm_token=not.is.null${filter}`).catch(() => [{ count: 0 }]);
+        return data?.[0]?.count ?? 0;
+    },
+
     async getSentNotifications(limit = 30) {
         return await apiRequest(`/rest/v1/notifications?select=*,profiles(full_name,email)&order=created_at.desc&limit=${limit}`);
     },
@@ -663,88 +687,46 @@ window.GlowFitAPI = {
 })();
 
 // =============================================
-// Admin Functions - تستخدم service_role key
-// ⚠️ تحذير: هاد الكود لازم ينتقل لـ Supabase Edge Function
-// قبل الإطلاق الرسمي. الـ service_role key ما إلها مكان
-// بكود client-side لأنها بتتخطى كل حماية RLS.
+// عمليات الأدمن الحساسة (إنشاء مستخدم / حذف نهائي)
+// بتتم عبر Supabase Edge Function باسم admin-users، اللي بتتحقق إن المستدعي أدمن حقيقي.
+// المفتاح السري (service_role) صار موجود بالخادم فقط، وممنوع نحطه بكود المتصفح.
 // =============================================
-window.GlowFitAPI.adminCreateUser = async function(email, password, profile = {}) {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+async function callAdminUsers(body, fallbackMessage) {
+    await ensureFreshToken();
+    const token = localStorage.getItem('admin_token');
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/admin-users`, {
         method: 'POST',
         headers: {
-            'apikey': SUPABASE_SERVICE_KEY,
-            'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-            email,
-            password,
-            email_confirm: true,
-            user_metadata: profile
-        })
+        body: JSON.stringify(body)
     });
-
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || 'فشل إنشاء المستخدم');
+        throw new Error(data.error || data.message || fallbackMessage);
     }
-
-    const data = await response.json();
-
-    // نحدث الـ profile بالبيانات الإضافية
-    if (data.id) {
-        await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${data.id}`, {
-            method: 'PATCH',
-            headers: {
-                'apikey': SUPABASE_SERVICE_KEY,
-                'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                full_name: profile.full_name,
-                skin_type: profile.skin_type,
-                email: email
-            })
-        });
-    }
-
     return data;
+}
+
+window.GlowFitAPI.adminCreateUser = async function(email, password, profile = {}) {
+    return await callAdminUsers(
+        { action: 'create_user', email, password, profile },
+        'فشل إنشاء المستخدم'
+    );
 };
 
-// =============================================
 // حذف نهائي للمستخدم (يمسح حساب تسجيل الدخول بالكامل + بيانات البروفايل)
 // ⚠️ عملية لا رجعة فيها — مختلفة عن updateUser({is_deleted:true}) اللي بس بتعطّل الحساب
-// =============================================
 window.GlowFitAPI.permanentlyDeleteUser = async function(userId) {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
-        method: 'DELETE',
-        headers: {
-            'apikey': SUPABASE_SERVICE_KEY,
-            'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`
-        }
-    });
-
-    if (!response.ok) {
-        let msg = 'فشل الحذف النهائي';
-        try {
-            const err = await response.json();
-            msg = err.message || err.msg || msg;
-        } catch (_) {}
-        throw new Error(msg);
-    }
-
-    // صف الـ profiles بينمسح تلقائياً لو فيه on delete cascade مرتبط بـ auth.users،
-    // بس نتأكد يدوياً كمان احتياطاً
-    await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
-        method: 'DELETE',
-        headers: {
-            'apikey': SUPABASE_SERVICE_KEY,
-            'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`
-        }
-    }).catch(() => {});
-
+    await callAdminUsers(
+        { action: 'delete_user', user_id: userId },
+        'فشل الحذف النهائي'
+    );
     return true;
 };
+
 
 // =============================================
 // تعبئة اسم الأدمن الحقيقي بأعلى كل صفحة (بدل الاسم الوهمي الثابت)
