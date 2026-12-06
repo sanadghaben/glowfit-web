@@ -197,13 +197,41 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
             <div class="stat-card">
                 <div class="stat-header">
                     <div class="stat-icon" style="background:#fdf4ff; color:#c026d3">👁️</div>
-                    <div class="stat-change change-up">30 يوم</div>
+                    <div class="stat-change change-up" id="page-views-change">اليوم</div>
                 </div>
                 <div class="stat-body">
                     <span class="value" id="page-views-count">...</span>
-                    <span class="label">زيارات صفحة الهبوط</span>
+                    <span class="label">زيارات صفحة الهبوط اليوم</span>
                 </div>
             </div>
+        </div>
+
+        <!-- زيارات صفحة الهبوط -->
+        <div class="stat-card" id="vz" style="margin-bottom:30px">
+            <div style="display:flex;align-items:center;gap:12px"><div class="stat-icon" style="background:#fdf4ff; color:#c026d3">👁️</div>
+                <div><b style="font-size:16px">زيارات صفحة الهبوط</b><div style="font-size:12px;color:#64748b">كل رقم ثابت لفترته، وجنبه المقارنة بالفترة اللي قبلها. الأرقام زيارات مش أشخاص.</div></div></div>
+            <div class="vz-body"><p class="vz-err">جاري التحميل...</p></div>
+            <style>
+            .vz-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+            .vz-tile{background:#f8fafc;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
+            .vz-tile b{font-size:26px;font-weight:900}.vz-l{font-size:13px;font-weight:700;color:#475569}
+            .vz-vs{font-size:11px;color:#64748b}.vz-total{background:#faf5ff}
+            .vz-d{font-size:12px;font-weight:800;width:fit-content;border-radius:8px;padding:2px 8px}
+            .vz-up{background:#ecfdf5;color:#047857}.vz-down{background:#fef2f2;color:#be123c}.vz-flat{background:#f1f5f9;color:#475569}
+            .vz-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px}
+            @media (max-width:1000px){.vz-row{grid-template-columns:1fr}}
+            .vz-h{font-size:13px;font-weight:800;margin-bottom:10px}
+            .vz-chart,.vz-sources{background:#f8fafc;border-radius:16px;padding:14px}
+            .vz-bars{height:150px;display:flex;align-items:flex-end;gap:3px;direction:ltr}
+            .vz-bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+            .vz-bar i{display:block;width:100%;background:linear-gradient(180deg,#c084fc,#ec4899);border-radius:4px 4px 0 0}
+            .vz-n{font-size:9px;color:#64748b}
+            .vz-axis{display:flex;justify-content:space-between;direction:ltr;font-size:11px;color:#64748b;margin-top:6px}
+            .vz-src{display:grid;grid-template-columns:100px 1fr 36px;align-items:center;gap:8px;font-size:12px;margin-bottom:8px}
+            .vz-src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+            .vz-track{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}.vz-track i{display:block;height:100%;background:#a855f7}
+            .vz-src b{text-align:left}.vz-err{color:#64748b;font-size:13px;margin:10px 0}
+            </style>
         </div>
 
         <!-- المجتمع -->
@@ -322,6 +350,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
 </body>
 <script src="./js/api.js"></script>
 <script src="./js/community.js"></script>
+<script src="./js/visits.js"></script>
 <script>
     const GlowFitAPI = window.GlowFitAPI;
 
@@ -353,7 +382,7 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
                 GlowFitAPI.getUsersCount().catch(() => null),
                 GlowFitAPI.getProducts().catch(() => []),
                 GlowFitAPI.getWaitlistCount().catch(() => null),
-                GlowFitAPI.getPageViewsCount(30).catch(() => null),
+                Promise.resolve(null),
                 GlowFitAPI.getOrdersStats().catch(() => ({ ordersCount: 0, revenue: 0 })),
             ]);
 
@@ -363,8 +392,6 @@ body{font-family:'Tajawal',sans-serif;background:#f8fafc;color:#1a1a2e;display:f
                 productsCount.length.toLocaleString('ar-u-nu-latn');
             document.getElementById('waitlist-count').innerText =
                 waitlistCount?.[0]?.count?.toLocaleString('ar-u-nu-latn') ?? '—';
-            document.getElementById('page-views-count').innerText =
-                pageViews?.[0]?.count?.toLocaleString('ar-u-nu-latn') ?? '—';
             document.getElementById('orders-count').innerText =
                 ordersStats.ordersCount.toLocaleString('ar-u-nu-latn');
             document.getElementById('revenue-value').innerText =
