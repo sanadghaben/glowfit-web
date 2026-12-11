@@ -65,6 +65,9 @@
                     <div class="m">${E(CM.KINDS[p.kind] || p.kind)} · ${E(CM.timeAgo(p.created_at))} · ❤ ${p.likes_count || 0} · 🔖 ${p.saves_count || 0} · 🚩 ${p.reports_count || 0}
                         <span class="xd-pill" style="background:${s[1]};color:${s[2]}">${s[0]}</span></div>
                     ${p.body ? `<div class="b">${E(p.body)}</div>` : ''}
+                    ${p.image_url ? `<img class="img" src="${E(p.image_url)}" alt="" onerror="this.remove()">` : ''}
+                    ${p.video_url ? `<a class="vid" href="${E(p.video_url)}" target="_blank" rel="noopener">🎬 فتح الفيديو: ${E(p.video_url)}</a>` : ''}
+                    ${p.review_note ? `<div class="m">سبب الرفض: ${E(p.review_note)}</div>` : ''}
                     <div class="xd-row">
                         ${p.status === 'live' ? '<button class="xd-btn" data-act="hidden">🙈 إخفاء</button>'
                           : ['hidden', 'auto_hidden'].includes(p.status) ? '<button class="xd-btn green" data-act="live">👁 إظهار</button>'
