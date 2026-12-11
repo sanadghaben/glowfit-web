@@ -17,7 +17,9 @@
 .xd-post{border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .xd-post .t{font-weight:700;font-size:14px}
 .xd-post .m{font-size:12px;color:#64748b}
-.xd-post .b{font-size:13px;color:#334155;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.xd-post .b{font-size:14px;color:#334155;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.xd-post .img{width:100%;max-height:360px;object-fit:cover;border-radius:12px}
+.xd-post .vid{font-size:13px;font-weight:700;color:#7e22ce;text-decoration:none;word-break:break-all}
 .xd-row{display:flex;gap:6px;flex-wrap:wrap}
 .xd-btn{min-height:32px;padding:0 12px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font:700 12px 'Tajawal',sans-serif;cursor:pointer}
 .xd-btn.red{border-color:#e11d48;color:#be123c}.xd-btn.green{border-color:#059669;color:#047857}
