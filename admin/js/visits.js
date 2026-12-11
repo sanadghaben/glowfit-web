@@ -100,6 +100,20 @@
         // الكرت الصغير فوق: زيارات اليوم مع المقارنة بأمس
         const small = document.getElementById('page-views-count');
         if (small) small.innerText = fmt(P[0][1]);
+        // مصادر زيارات اليوم تحت الرقم الصغير
+        if (small) {
+            const tSrc = {};
+            rows.forEach((r, i) => { if (ts[i] >= today.getTime()) { const k = source(r.referrer); tSrc[k] = (tSrc[k] || 0) + 1; } });
+            const line = Object.entries(tSrc).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(' · ');
+            let el = document.getElementById('page-views-sources');
+            if (!el) {
+                el = document.createElement('span');
+                el.id = 'page-views-sources';
+                el.style.cssText = 'display:block;font-size:12px;color:#7e22ce;font-weight:700;margin-top:4px;line-height:1.6';
+                small.parentElement.appendChild(el);
+            }
+            el.textContent = line ? 'من: ' + line : 'ما في زيارات لليوم';
+        }
         const badge = document.getElementById('page-views-change');
         if (badge) { const [, c, p] = P[0]; badge.textContent = c >= p ? `⬆️ أمس ${fmt(p)}` : `⬇️ أمس ${fmt(p)}`; badge.className = 'stat-change ' + (c >= p ? 'change-up' : 'change-down'); }
     }
