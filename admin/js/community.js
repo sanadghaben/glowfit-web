@@ -218,7 +218,7 @@ CM.decorateNav = async function () {
     if (!document.getElementById('cm-nav-style')) {
         const st = document.createElement('style');
         st.id = 'cm-nav-style';
-        st.textContent = '.cm-badge{margin-inline-start:auto;background:#ec4899;color:#fff;border-radius:999px;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 6px;display:none;align-items:center;justify-content:center}.cm-badge.on{display:inline-flex}';
+        st.textContent = '.sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}.sidebar>*,.sidebar .nav-item{flex-shrink:0}.cm-badge{margin-inline-start:auto;background:#ec4899;color:#fff;border-radius:999px;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 6px;display:none;align-items:center;justify-content:center}.cm-badge.on{display:inline-flex}';
         document.head.appendChild(st);
     }
     const page = location.pathname.split('/').pop();
